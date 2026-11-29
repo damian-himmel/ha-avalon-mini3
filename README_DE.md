@@ -43,6 +43,11 @@ Miners eingeben. Im Router eine feste Adresse für ihn reservieren.
 - Nach einem Befehl dauert es etwa zwei Sekunden, bis der Miner den neuen Zustand meldet.
 - Abfrageintervall: 15 Sekunden.
 
+## Entwicklung
+
+`make test` legt mit [uv](https://docs.astral.sh/uv/) eine virtuelle Umgebung an und führt Formatprüfung, Linter und
+Tests aus. Änderungen stehen in [CHANGELOG.md](CHANGELOG.md).
+
 ## Danksagung
 
 Der Aufbau ist angelehnt an [avalon_nano3s](https://github.com/jinx-22/avalon_nano3s) von

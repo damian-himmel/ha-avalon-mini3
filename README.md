@@ -42,6 +42,11 @@ the miner. Reserve a fixed address for it in your router.
 - Commands take about two seconds until the miner reports the new state.
 - Polling interval is 15 seconds.
 
+## Development
+
+`make test` creates a virtual environment with [uv](https://docs.astral.sh/uv/) and runs the format check, the
+linter and the tests. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Credits
 
 The structure was inspired by [avalon_nano3s](https://github.com/jinx-22/avalon_nano3s) by
