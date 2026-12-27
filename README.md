@@ -18,14 +18,16 @@ The miner is identified by its MAC address: entities and history survive a chang
 
 ## Quick start
 
-Requires Home Assistant 2026.3 or later and [HACS](https://hacs.xyz/).
+Requires Home Assistant 2026.3 or later.
 
-1. In HACS, open the menu, choose *Custom repositories* and add `https://github.com/damian-himmel/ha-avalon-mini3` with the category *Integration*.
-2. Install **Avalon Mini3** and restart Home Assistant.
+1. Go to *Settings → Marketplace*, choose *Add from link* and enter `https://github.com/damian-himmel/ha-avalon-mini3`. Home Assistant asks you to connect a GitHub account if you have not done so yet.
+2. Open **Avalon Mini3** in the list and install it. Restart Home Assistant if it asks you to.
 3. Reserve a fixed IP address for the miner in your router.
 4. Go to *Settings → Devices & services → Add integration → Avalon Mini3* and enter that address.
 
-Without HACS, copy `custom_components/avalon_mini3` into the `custom_components` folder of your Home Assistant configuration, restart and continue with step 3.
+The [Marketplace](https://www.home-assistant.io/integrations/marketplace/) is part of Home Assistant since 2026.11 and replaces HACS; an installation made with HACS is carried over. On 2026.3 to 2026.10, use [HACS](https://hacs.xyz/) for the first two steps: open its menu, choose *Custom repositories*, add the same address with the type *Integration*, install **Avalon Mini3** and restart.
+
+To install by hand, copy `custom_components/avalon_mini3` into the `custom_components` folder of your Home Assistant configuration, restart and continue with step 3.
 
 ## Usage
 

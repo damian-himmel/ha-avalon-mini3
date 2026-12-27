@@ -18,5 +18,5 @@ test: $(VENV)/bin/pytest
 	$(VENV)/bin/pytest -q
 
 deploy:
-	@echo "Release: raise the version in manifest.json and pyproject.toml, tag vX.Y.Z and publish a GitHub release; HACS picks it up." >&2
+	@echo "Release: raise the version in manifest.json and pyproject.toml, tag vX.Y.Z and publish a GitHub release; the Marketplace (HACS before Home Assistant 2026.11) picks it up." >&2
 	@exit 1
