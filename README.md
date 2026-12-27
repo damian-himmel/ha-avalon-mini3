@@ -1,62 +1,94 @@
 # Avalon Mini3 for Home Assistant
 
-🇬🇧 **English** · 🇩🇪 [Deutsch](README_DE.md)
+Control and monitor the Canaan Avalon Mini3, a bitcoin miner that doubles as a space heater, from Home Assistant without a cloud or an account.
 
-Local integration for the **Canaan Avalon Mini3** bitcoin miner / space heater. It talks to the
-miner's CGMiner API on TCP port 4028 – no cloud, no account.
+[Changelog](CHANGELOG.md) · [Report a bug](https://github.com/damian-himmel/ha-avalon-mini3/issues)
 
-## Features
+[![CI](https://github.com/damian-himmel/ha-avalon-mini3/actions/workflows/validate.yml/badge.svg)](https://github.com/damian-himmel/ha-avalon-mini3/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/damian-himmel/ha-avalon-mini3?style=flat)](https://github.com/damian-himmel/ha-avalon-mini3/releases)
+[![License](https://img.shields.io/github/license/damian-himmel/ha-avalon-mini3?style=flat)](LICENSE)
 
-- **Work mode** select: Standby, Heater eco, Heater super, Mining, Night. Leaving standby wakes
-  the miner automatically.
-- **Display** switch and **Restart** button
-- Sensors for power, hashrate, inlet/outlet/hashboard/chip temperatures, fan speed and duty,
-  pool, accepted/rejected shares, best share, found blocks and network difficulty
-- Diagnostic sensors for uptime, system status, hardware errors, pool ping and chip frequency
-- Pool connectivity binary sensor
-- The miner is identified by its MAC address. If its IP address changes, add it again or use
-  *Reconfigure* – entities and history stay.
+**Status:** beta – runs in my own Home Assistant, details may still change before 1.0.
 
-Tested with firmware `25022401_cb28ba7`.
+## Why
 
-## Installation
+The Avalon Mini3 heats a room while it mines, so it belongs in the same automations as the rest of the heating.
+This integration talks directly to the miner's CGMiner API on TCP port 4028, so everything stays in the local network.
+The miner is identified by its MAC address: entities and history survive a change of its IP address.
 
-### HACS
+## Quick start
 
-1. HACS → ⋮ → *Custom repositories* → add `https://github.com/damian-himmel/ha-avalon-mini3`
-   with category *Integration*.
+Requires Home Assistant 2026.3 or later and [HACS](https://hacs.xyz/).
+
+1. In HACS, open the menu, choose *Custom repositories* and add `https://github.com/damian-himmel/ha-avalon-mini3` with the category *Integration*.
 2. Install **Avalon Mini3** and restart Home Assistant.
+3. Reserve a fixed IP address for the miner in your router.
+4. Go to *Settings → Devices & services → Add integration → Avalon Mini3* and enter that address.
 
-### Manual
+Without HACS, copy `custom_components/avalon_mini3` into the `custom_components` folder of your Home Assistant configuration, restart and continue with step 3.
 
-Copy `custom_components/avalon_mini3` into the `custom_components` folder of your Home Assistant
-configuration and restart.
+## Usage
 
-## Setup
+This automation starts heating in eco mode at six in the morning. If the miner is in standby, it is woken up first.
 
-*Settings → Devices & services → Add integration → Avalon Mini3*, then enter the IP address of
-the miner. Reserve a fixed address for it in your router.
+```yaml
+alias: Heat with the Avalon Mini3 in the morning
+triggers:
+  - trigger: time
+    at: "06:00:00"
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.avalon_mini3_work_mode
+    data:
+      option: heater_eco
+```
 
-## Notes
+The options are `standby`, `heater_eco`, `heater_super`, `mining` and `night`. Entity IDs depend on the language of your Home Assistant; the device page shows yours.
 
-- Commands take about two seconds until the miner reports the new state.
-- Polling interval is 15 seconds.
+| Type | Entities |
+| --- | --- |
+| Select | Work mode |
+| Switch | Display |
+| Button | Restart |
+| Sensors | Power, current and average hashrate, temperatures (inlet, outlet, hashboard, chips), fan speed and duty, pool, accepted and rejected shares, best share, found blocks, network difficulty |
+| Diagnostic sensors | Uptime, system status, hardware errors, pool ping, chip frequency (disabled by default) |
+| Binary sensor | Pool connected |
+
+The integration is available in English, German, Spanish, French and European Portuguese and follows the language of Home Assistant.
+
+If the miner gets a new IP address, choose *Reconfigure* or add it again.
+
+## Limits
+
+- Only the Avalon Mini3 is supported; setup rejects other models. Tested with firmware `25022401_cb28ba7`.
+- The miner is not discovered automatically, and pools cannot be configured from Home Assistant.
+- Values are polled every 15 seconds. After a command it takes about two seconds until the miner reports the new state, waking from standby takes up to ten.
+- There is a power sensor in watts but no energy sensor in kWh. For the energy dashboard, add an *Integral* helper.
 
 ## Development
 
-`make test` creates a virtual environment with [uv](https://docs.astral.sh/uv/) and runs the format check, the
-linter and the tests. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+```bash
+make test   # format check, lint, tests
+```
+
+This needs [uv](https://docs.astral.sh/uv/), which creates a virtual environment with Python 3.14. To try a change, copy `custom_components/avalon_mini3` into a Home Assistant configuration and restart it.
+
+## Contributing
+
+Bug reports, translations, documentation fixes and ideas are as welcome as code.
+For a bug report, please attach the diagnostics file from the device page. The MAC address and the pool user are removed from it, but it still contains the local address of the miner and the pool URL.
 
 ## Credits
 
-The structure was inspired by [avalon_nano3s](https://github.com/jinx-22/avalon_nano3s) by
-@jinx-22.
+The structure was inspired by [avalon_nano3s](https://github.com/jinx-22/avalon_nano3s) by jinx-22.
 
-## Trademarks
-
-Avalon and the Avalon logo are trademarks of Canaan Inc. This project is not affiliated with or
-endorsed by Canaan.
+Avalon and the Avalon logo are trademarks of Canaan Inc. This project is not affiliated with or endorsed by Canaan.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Damian Himmel
+
+---
+
+Built by [Damian Himmel](https://himmel.blog)
