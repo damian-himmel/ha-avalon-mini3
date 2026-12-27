@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Ligar um Avalon Mini3 através da API CGMiner.",
+        "data": {
+          "host": "Anfitrião",
+          "port": "Porta"
+        },
+        "data_description": {
+          "host": "Endereço IP ou nome do miner na rede. Reserva um endereço fixo no teu router.",
+          "port": "Porta da API CGMiner, normalmente 4028."
+        }
+      },
+      "reconfigure": {
+        "description": "Alterar o endereço do miner.",
+        "data": {
+          "host": "Anfitrião",
+          "port": "Porta"
+        },
+        "data_description": {
+          "host": "Endereço IP ou nome do miner na rede.",
+          "port": "Porta da API CGMiner, normalmente 4028."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Não foi possível ligar",
+      "invalid_response": "O dispositivo respondeu, mas não como um miner Avalon.",
+      "unsupported_model": "Este dispositivo não é um Avalon Mini3."
+    },
+    "abort": {
+      "already_configured": "O dispositivo já está configurado",
+      "reconfigure_successful": "Reconfiguração concluída com sucesso",
+      "wrong_device": "Este endereço pertence a outro miner."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pool_connected": { "name": "Pool ligada" }
+    },
+    "select": {
+      "work_mode": {
+        "name": "Modo de funcionamento",
+        "state": {
+          "standby": "Em espera",
+          "heater_eco": "Aquecedor eco",
+          "heater_super": "Aquecedor super",
+          "mining": "Mineração",
+          "night": "Noite"
+        }
+      }
+    },
+    "sensor": {
+      "hashrate": { "name": "Hashrate" },
+      "hashrate_average": { "name": "Hashrate médio" },
+      "temperature_inlet": { "name": "Temperatura de entrada" },
+      "temperature_outlet": { "name": "Temperatura de saída" },
+      "temperature_hashboard": { "name": "Temperatura da placa" },
+      "temperature_chip_max": { "name": "Temperatura máxima dos chips" },
+      "temperature_chip_average": { "name": "Temperatura média dos chips" },
+      "fan_speed": { "name": "Velocidade da ventoinha" },
+      "fan_duty": { "name": "Potência da ventoinha" },
+      "pool": { "name": "Pool" },
+      "accepted_shares": { "name": "Shares aceites" },
+      "rejected_shares": { "name": "Shares rejeitadas" },
+      "best_share": { "name": "Melhor share" },
+      "found_blocks": { "name": "Blocos encontrados" },
+      "network_difficulty": { "name": "Dificuldade da rede" },
+      "hardware_errors": { "name": "Erros de hardware" },
+      "uptime": { "name": "Tempo ligado" },
+      "system_status": { "name": "Estado do sistema" },
+      "pool_ping": { "name": "Ping à pool" },
+      "chip_frequency": { "name": "Frequência dos chips" }
+    },
+    "switch": {
+      "display": { "name": "Ecrã" }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "O miner não aceitou o comando: {error}"
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Connectez un Avalon Mini3 via son API CGMiner.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adresse IP ou nom d'hôte du mineur. Réservez une adresse fixe dans votre routeur.",
+          "port": "Port de l'API CGMiner, généralement 4028."
+        }
+      },
+      "reconfigure": {
+        "description": "Modifiez l'adresse du mineur.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adresse IP ou nom d'hôte du mineur.",
+          "port": "Port de l'API CGMiner, généralement 4028."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Échec de la connexion",
+      "invalid_response": "L'appareil a répondu, mais pas comme un mineur Avalon.",
+      "unsupported_model": "Cet appareil n'est pas un Avalon Mini3."
+    },
+    "abort": {
+      "already_configured": "L'appareil est déjà configuré",
+      "reconfigure_successful": "La reconfiguration a réussi",
+      "wrong_device": "Cette adresse appartient à un autre mineur."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pool_connected": { "name": "Pool connecté" }
+    },
+    "select": {
+      "work_mode": {
+        "name": "Mode de fonctionnement",
+        "state": {
+          "standby": "Veille",
+          "heater_eco": "Chauffage éco",
+          "heater_super": "Chauffage super",
+          "mining": "Minage",
+          "night": "Nuit"
+        }
+      }
+    },
+    "sensor": {
+      "hashrate": { "name": "Hashrate" },
+      "hashrate_average": { "name": "Hashrate moyen" },
+      "temperature_inlet": { "name": "Température d'entrée" },
+      "temperature_outlet": { "name": "Température de sortie" },
+      "temperature_hashboard": { "name": "Température de la carte de hachage" },
+      "temperature_chip_max": { "name": "Température maximale des puces" },
+      "temperature_chip_average": { "name": "Température moyenne des puces" },
+      "fan_speed": { "name": "Vitesse du ventilateur" },
+      "fan_duty": { "name": "Puissance du ventilateur" },
+      "pool": { "name": "Pool" },
+      "accepted_shares": { "name": "Shares acceptés" },
+      "rejected_shares": { "name": "Shares rejetés" },
+      "best_share": { "name": "Meilleur share" },
+      "found_blocks": { "name": "Blocs trouvés" },
+      "network_difficulty": { "name": "Difficulté du réseau" },
+      "hardware_errors": { "name": "Erreurs matérielles" },
+      "uptime": { "name": "Durée de fonctionnement" },
+      "system_status": { "name": "État du système" },
+      "pool_ping": { "name": "Ping du pool" },
+      "chip_frequency": { "name": "Fréquence des puces" }
+    },
+    "switch": {
+      "display": { "name": "Écran" }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Le mineur n'a pas accepté la commande : {error}"
+    }
+  }
+}
