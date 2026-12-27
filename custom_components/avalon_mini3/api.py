@@ -17,6 +17,9 @@ DEFAULT_TIMEOUT = 5.0
 # Seconds the miner needs to apply a setting before the next command or poll.
 DEFAULT_COMMAND_DELAY = 2.0
 
+# The miner reports standby for up to 6 seconds after waking; checked once per command delay.
+WAKE_CHECKS = 5
+
 # The "MM ID0" string of the stats response packs most values as `Key[value]`,
 # e.g. `ITemp[24]` or `SYSTEMSTATU[Work: In Work, Hash Board: 1]`.
 _MM_FIELD = re.compile(r"(\w+)\[([^\]]*)\]")
@@ -56,6 +59,10 @@ _MODE_SETTINGS: dict[WorkMode, tuple[int, int | None]] = {
 def parse_mm(text: str) -> dict[str, str]:
     """Split the "MM ID0" string into a dict of raw string values."""
     return {key: value.strip() for key, value in _MM_FIELD.findall(text)}
+
+
+def _is_standby(mm: dict[str, str]) -> bool:
+    return "In Idle" in mm.get("SYSTEMSTATU", "")
 
 
 def _first(response: dict[str, Any], key: str) -> dict[str, Any]:
@@ -106,6 +113,17 @@ class AvalonData:
         return None if value is None else int(value)
 
     @property
+    def power(self) -> int | None:
+        """Return the measured power in watts, the seventh value of "PS".
+
+        "MPO" is only the configured target: it stays at 750 in standby.
+        """
+        try:
+            return int(self.mm["PS"].split()[6])
+        except KeyError, IndexError, ValueError:
+            return None
+
+    @property
     def active_pool(self) -> dict[str, Any] | None:
         """Return the pool the miner currently works for."""
         for pool in self.pools:
@@ -116,10 +134,11 @@ class AvalonData:
     @property
     def work_mode(self) -> WorkMode | None:
         """Derive the operating mode from system status, workmode and worklevel."""
-        status = self.mm.get("SYSTEMSTATU", "")
-        if "In Idle" in status:
+        if _is_standby(self.mm):
             return WorkMode.STANDBY
-        if "In Work" not in status:
+        # "In Init" lasts a few seconds after waking; the mode is already set by then.
+        status = self.mm.get("SYSTEMSTATU", "")
+        if "In Work" not in status and "In Init" not in status:
             return None
         mode = self.mm_int("WORKMODE")
         if mode == 0:
@@ -196,6 +215,17 @@ class AvalonMini3Client:
             coin=await self._request("coin"),
         )
 
+    async def _async_in_standby(self) -> bool:
+        stats = _first(await self._request("stats"), "STATS")
+        return _is_standby(parse_mm(stats.get("MM ID0", "")))
+
+    async def _async_wait_until_awake(self) -> None:
+        """Wait while the miner still reports standby, so that the next poll shows the new mode."""
+        for _ in range(WAKE_CHECKS):
+            await asyncio.sleep(self.command_delay)
+            if not await self._async_in_standby():
+                return
+
     async def _ascset(self, parameter: str) -> None:
         await self._request("ascset", f"0,{parameter}")
 
@@ -223,15 +253,14 @@ class AvalonMini3Client:
         """Restart the miner."""
         await self._ascset("reboot,0")
 
-    async def async_apply_work_mode(self, target: WorkMode, current: WorkMode | None) -> None:
+    async def async_apply_work_mode(self, target: WorkMode) -> None:
         """Switch to a mode, waking the miner first if it is in standby."""
         if target is WorkMode.STANDBY:
             await self.async_standby()
             return
 
-        if current is WorkMode.STANDBY:
-            await self.async_wake()
-            await asyncio.sleep(self.command_delay)
+        # Ask the miner: a polled snapshot may predate the last mode change.
+        standby = await self._async_in_standby()
 
         mode, level = _MODE_SETTINGS[target]
         await self.async_set_work_mode(mode)
@@ -239,7 +268,14 @@ class AvalonMini3Client:
             await asyncio.sleep(self.command_delay)
             await self.async_set_work_level(level)
 
+        # Wake it last: it takes settings in standby, but then needs seconds to initialize.
+        if standby:
+            await asyncio.sleep(self.command_delay)
+            await self.async_wake()
+            await self._async_wait_until_awake()
+
     @staticmethod
     def _soft_timestamp() -> int:
-        # softoff/softon expect a Unix timestamp; now + 60 s is accepted reliably.
-        return int(time.time()) + 60
+        # softoff/softon run at this Unix time. A later time delays them, and a repeated
+        # command postpones them again.
+        return int(time.time())

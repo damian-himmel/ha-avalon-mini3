@@ -70,7 +70,7 @@ SENSORS: tuple[AvalonSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPower.WATT,
-        value_fn=lambda data: data.mm_int("MPO"),
+        value_fn=lambda data: data.power,
     ),
     AvalonSensorEntityDescription(
         key="hashrate",

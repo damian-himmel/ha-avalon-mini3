@@ -71,6 +71,19 @@ def test_snapshot_values() -> None:
 
 
 @pytest.mark.parametrize(
+    ("ps", "expected"),
+    [
+        ("0 1214 2091 36 750 2089 793", 793),
+        ("0 1215 1 0 0 2109 4", 4),  # recorded in standby, while MPO still said 750
+        ("0 1215", None),
+        ("", None),
+    ],
+)
+def test_power_is_measured(ps: str, expected: int | None) -> None:
+    assert load_data(PS=ps).power == expected
+
+
+@pytest.mark.parametrize(
     ("status", "mode", "level", "expected"),
     [
         ("Work: In Idle, Hash Board: 1", "1", "0", WorkMode.STANDBY),
@@ -78,6 +91,7 @@ def test_snapshot_values() -> None:
         ("Work: In Work, Hash Board: 1", "0", "0", WorkMode.HEATER_SUPER),
         ("Work: In Work, Hash Board: 1", "1", "0", WorkMode.MINING),
         ("Work: In Work, Hash Board: 1", "2", "0", WorkMode.NIGHT),
+        ("Work: In Init, Hash Board: 1", "2", "0", WorkMode.NIGHT),
         ("Work: In Work, Hash Board: 1", "7", "0", None),
         ("Booting", "1", "0", None),
     ],
@@ -130,29 +144,56 @@ async def test_timeout(fake_miner: tuple[AvalonMini3Client, list[dict]]) -> None
         await client.async_get_version()
 
 
-def _client_with_mocked_commands() -> AvalonMini3Client:
+def _client_with_mocked_commands(standby: bool) -> AvalonMini3Client:
     client = AvalonMini3Client("127.0.0.1", command_delay=0)
+    status = "Work: In Idle" if standby else "Work: In Work"
+    stats = {"STATS": [{"MM ID0": f"SYSTEMSTATU[{status}, Hash Board: 1]"}]}
+    client._request = AsyncMock(return_value=stats)  # type: ignore[method-assign]
     client._ascset = AsyncMock()  # type: ignore[method-assign]
     return client
 
 
 @pytest.mark.parametrize(
-    ("target", "current", "expected"),
+    ("target", "standby", "expected"),
     [
-        (WorkMode.STANDBY, WorkMode.MINING, ["softoff"]),
-        (WorkMode.MINING, WorkMode.HEATER_ECO, ["workmode,set,1"]),
-        (WorkMode.NIGHT, WorkMode.STANDBY, ["softon", "workmode,set,2"]),
-        (WorkMode.HEATER_ECO, WorkMode.MINING, ["workmode,set,0", "worklevel,set,-1"]),
+        (WorkMode.STANDBY, False, ["softoff"]),
+        (WorkMode.MINING, False, ["workmode,set,1"]),
+        (WorkMode.NIGHT, True, ["workmode,set,2", "softon"]),
+        (WorkMode.HEATER_ECO, False, ["workmode,set,0", "worklevel,set,-1"]),
         (
             WorkMode.HEATER_SUPER,
-            WorkMode.STANDBY,
-            ["softon", "workmode,set,0", "worklevel,set,0"],
+            True,
+            ["workmode,set,0", "worklevel,set,0", "softon"],
         ),
     ],
 )
-async def test_apply_work_mode(target: WorkMode, current: WorkMode, expected: list[str]) -> None:
-    client = _client_with_mocked_commands()
-    await client.async_apply_work_mode(target, current)
+async def test_apply_work_mode(target: WorkMode, standby: bool, expected: list[str]) -> None:
+    client = _client_with_mocked_commands(standby)
+    await client.async_apply_work_mode(target)
     sent = [args[0] for args, _ in client._ascset.call_args_list]  # type: ignore[attr-defined]
     assert [parameter.split(",1:")[0] for parameter in sent] == expected
     assert client._ascset.call_count == len(expected)  # type: ignore[attr-defined]
+
+
+async def test_standby_and_wake_run_immediately(
+    fake_miner: tuple[AvalonMini3Client, list[dict]],
+) -> None:
+    client, received = fake_miner
+    with patch("time.time", return_value=1798378888.7):
+        await client.async_wake()
+        await client.async_standby()
+    assert [request["parameter"] for request in received] == [
+        "0,softon,1:1798378888",
+        "0,softoff,1:1798378888",
+    ]
+
+
+async def test_waking_waits_until_standby_ends() -> None:
+    client = _client_with_mocked_commands(standby=True)
+    idle, init = (
+        {"STATS": [{"MM ID0": f"SYSTEMSTATU[Work: {status}, Hash Board: 1]"}]}
+        for status in ("In Idle", "In Init")
+    )
+    client._request = AsyncMock(side_effect=[idle, idle, idle, init])  # type: ignore[method-assign]
+    await client.async_apply_work_mode(WorkMode.MINING)
+    assert client._request.await_count == 4

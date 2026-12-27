@@ -37,8 +37,4 @@ class AvalonWorkModeSelect(AvalonEntity, SelectEntity):
         return None if mode is None else mode.value
 
     async def async_select_option(self, option: str) -> None:
-        await self._async_send(
-            self.coordinator.client.async_apply_work_mode(
-                WorkMode(option), self.coordinator.data.work_mode
-            )
-        )
+        await self._async_send(self.coordinator.client.async_apply_work_mode(WorkMode(option)))

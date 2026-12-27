@@ -48,4 +48,5 @@ class AvalonEntity(CoordinatorEntity[AvalonCoordinator]):
                 translation_placeholders={"error": str(err)},
             ) from err
         await asyncio.sleep(self.coordinator.client.command_delay)
-        await self.coordinator.async_request_refresh()
+        # Not async_request_refresh: its cooldown would show the old state for up to 10 seconds.
+        await self.coordinator.async_refresh()
